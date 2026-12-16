@@ -6,6 +6,8 @@ name: Public names
 
 on:
   pull_request:
+    # "edited" reruns the check when someone changes the title or description.
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
 
@@ -32,16 +34,41 @@ jobs:
             echo "::error::This check needs the organization's PUBLIC_BLOCKLIST secret. A maintainer has to run it."
             exit 1
           fi
-          printf '%s\n' "$BLOCKLIST" | grep -v '^[[:space:]]*$' > "$RUNNER_TEMP/blocklist"
+          # One name per line, matched as plain text. A line starting with "re:" is an
+          # extended regular expression instead (for word boundaries and variants).
+          printf '%s\n' "$BLOCKLIST" | grep -v '^[[:space:]]*$' > "$RUNNER_TEMP/all" || true
+          grep -v '^re:' "$RUNNER_TEMP/all" > "$RUNNER_TEMP/literal" || true
+          { grep '^re:' "$RUNNER_TEMP/all" || true; } | sed 's/^re://' > "$RUNNER_TEMP/regex"
+          if [ ! -s "$RUNNER_TEMP/literal" ] && [ ! -s "$RUNNER_TEMP/regex" ]; then
+            echo "::error::The PUBLIC_BLOCKLIST secret has no names in it. A maintainer has to fix the list."
+            exit 1
+          fi
           if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
             BASE=$(git rev-list --max-parents=0 "$HEAD" | tail -1)
           fi
           {
-            git diff --unified=0 --no-color "$BASE" "$HEAD" | grep '^+' | grep -v '^+++' || true
+            # Added lines only: skip each file's header block (from "diff --git" to its
+            # first "@@"), so content that itself starts with "++" is still checked.
+            git diff --unified=0 --no-color --no-ext-diff "$BASE" "$HEAD" |
+              awk '/^diff --git /{h=1; next} /^@@/{h=0; next} !h && /^\+/{print substr($0, 2)}'
+            git diff --name-only --no-color "$BASE" "$HEAD"
             git log --format=%B "$BASE..$HEAD"
             printf '%s\n%s\n' "${PR_TITLE:-}" "${PR_BODY:-}"
           } > "$RUNNER_TEMP/added"
-          if grep -q -i -E -f "$RUNNER_TEMP/blocklist" "$RUNNER_TEMP/added"; then
+          # grep exits 0 on a match, 1 on none and 2 on an error such as a broken
+          # pattern. Anything but 1 fails the check, so a bad list can't let names through.
+          found=0
+          for mode in F E; do
+            list="$RUNNER_TEMP/literal"; [ "$mode" = E ] && list="$RUNNER_TEMP/regex"
+            [ -s "$list" ] || continue
+            rc=0; grep -q -i "-$mode" -f "$list" "$RUNNER_TEMP/added" || rc=$?
+            if [ "$rc" -eq 0 ]; then found=1
+            elif [ "$rc" -ne 1 ]; then
+              echo "::error::The PUBLIC_BLOCKLIST secret has a pattern grep can't read, so the check can't run. A maintainer has to fix the list."
+              exit 1
+            fi
+          done
+          if [ "$found" -eq 1 ]; then
             echo "::error::This change adds a name that has to stay out of public repositories (a supplier, an internal system or link, or another company). The list is private: ask a maintainer to check it locally."
             exit 1
           fi
