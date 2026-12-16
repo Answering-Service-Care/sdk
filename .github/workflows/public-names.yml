@@ -1,0 +1,48 @@
+name: Public names
+
+# Fails when a change adds a supplier name, an internal system or link, or another
+# company's name to this public repository. The list lives in the organization's
+# PUBLIC_BLOCKLIST secret, so the names themselves never appear here or in logs.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check what this change adds
+        env:
+          BLOCKLIST: ${{ secrets.PUBLIC_BLOCKLIST }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BLOCKLIST:-}" ]; then
+            echo "::error::This check needs the organization's PUBLIC_BLOCKLIST secret. A maintainer has to run it."
+            exit 1
+          fi
+          printf '%s\n' "$BLOCKLIST" | grep -v '^[[:space:]]*$' > "$RUNNER_TEMP/blocklist"
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            BASE=$(git rev-list --max-parents=0 "$HEAD" | tail -1)
+          fi
+          {
+            git diff --unified=0 --no-color "$BASE" "$HEAD" | grep '^+' | grep -v '^+++' || true
+            git log --format=%B "$BASE..$HEAD"
+            printf '%s\n%s\n' "${PR_TITLE:-}" "${PR_BODY:-}"
+          } > "$RUNNER_TEMP/added"
+          if grep -q -i -E -f "$RUNNER_TEMP/blocklist" "$RUNNER_TEMP/added"; then
+            echo "::error::This change adds a name that has to stay out of public repositories (a supplier, an internal system or link, or another company). The list is private: ask a maintainer to check it locally."
+            exit 1
+          fi
+          echo "No blocked names added."
