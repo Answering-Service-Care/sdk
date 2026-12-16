@@ -51,7 +51,9 @@ jobs:
             # first "@@"), so content that itself starts with "++" is still checked.
             git diff --unified=0 --no-color --no-ext-diff "$BASE" "$HEAD" |
               awk '/^diff --git /{h=1; next} /^@@/{h=0; next} !h && /^\+/{print substr($0, 2)}'
-            git diff --name-only --no-color "$BASE" "$HEAD"
+            # Names of added, renamed and changed files; deleted ones are left out so a
+            # change that removes a badly named file can pass.
+            git diff --name-only --diff-filter=d --no-color "$BASE" "$HEAD"
             git log --format=%B "$BASE..$HEAD"
             printf '%s\n%s\n' "${PR_TITLE:-}" "${PR_BODY:-}"
           } > "$RUNNER_TEMP/added"
