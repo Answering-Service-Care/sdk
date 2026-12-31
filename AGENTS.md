@@ -28,6 +28,14 @@ cd ruby && ruby test/client_test.rb && gem build answeringservicecare.gemspec
 
 Try either CLI against a local copy of the site with `--base-url http://localhost:8080/api/v1`.
 
+## Releasing the Ruby gem
+
+1. Set the version in `ruby/lib/answeringservicecare/version.rb` and merge to `main`.
+2. First release only: switch `README.md`, `ruby/README.md` and the top of this file from installing from source to `gem install answeringservicecare`. The readme ships inside the gem.
+3. In GitHub, open Actions, choose "Release Ruby gem", then "Run workflow" on `main`. Leave the version blank to test and build only, or type the version to publish it. The first release also needs the RubyGems account ID.
+
+A published version can't be replaced, only withdrawn, so do the blank run first.
+
 ## Rules
 
 - Keep the four packages in step: same methods, same filter behavior, same error fields (`status`, `code`, `hint`, documentation URL), same CLI commands and flags.

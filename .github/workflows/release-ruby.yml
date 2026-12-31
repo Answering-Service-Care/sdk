@@ -1,0 +1,94 @@
+name: Release Ruby gem
+
+# Run it by hand from the Actions tab, on main. With no version it only tests and
+# builds. RubyGems trusts this repository, this file name and the "rubygems"
+# environment, so there is no key to store. Renaming either one breaks publishing.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to publish, such as 1.0.0. Leave blank to test and build only.
+        type: string
+        default: ""
+      owner:
+        description: First release only. The account ID on RubyGems' Pending Trusted Publishers page.
+        type: string
+        default: ""
+  pull_request:
+    paths: [.github/workflows/release-ruby.yml]
+
+permissions:
+  contents: read
+
+concurrency: release-ruby-${{ github.ref }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ruby
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          ruby-version: "3.4"
+      - run: ruby -w test/client_test.rb
+      - run: gem build --strict answeringservicecare.gemspec
+      - name: Install the built gem and run it
+        run: |
+          gem install --local --no-document ./answeringservicecare-*.gem
+          cd "$RUNNER_TEMP"
+          answeringservicecare --version
+          answeringservicecare --help
+      - name: Check that this version can be published
+        if: inputs.version != ''
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          [ "$GITHUB_REF" = refs/heads/main ] || fail "Publish from main, not $GITHUB_REF_NAME."
+          [ -f "answeringservicecare-$VERSION.gem" ] || fail "The code builds $(ls answeringservicecare-*.gem), not version $VERSION. Change ruby/lib/answeringservicecare/version.rb first."
+          if grep -l "not on RubyGems yet" README.md ../README.md ../AGENTS.md; then
+            fail "The files above still say the gem is not on RubyGems yet. Change them to gem install answeringservicecare first."
+          fi
+          code=$(curl -sS -o /dev/null -w '%{http_code}' "https://rubygems.org/api/v2/rubygems/answeringservicecare/versions/$VERSION.json")
+          case "$code" in
+            404) echo "Version $VERSION is not on RubyGems yet." ;;
+            200) fail "Version $VERSION is already on RubyGems." ;;
+            *) fail "RubyGems answered $code, so this can't tell whether $VERSION is published. Try again." ;;
+          esac
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gem
+          path: ruby/answeringservicecare-*.gem
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.version != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: rubygems
+      url: https://rubygems.org/gems/answeringservicecare
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gem
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          ruby-version: "3.4"
+      - uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # v2.2.0
+        with:
+          trusted-publisher: true
+          owner: ${{ inputs.owner }}
+      - name: Publish
+        env:
+          VERSION: ${{ inputs.version }}
+        run: gem push "answeringservicecare-$VERSION.gem"
