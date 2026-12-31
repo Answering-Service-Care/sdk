@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Official JavaScript, Python, Go, and Ruby clients for the Answering Service Care public API (`https://answeringservicecare.com/api/v1`, described by `/openapi.json`). The JavaScript and Python packages are published as `answeringservicecare` and the Go module as `github.com/Answering-Service-Care/sdk/go`; the Ruby gem, also `answeringservicecare`, is built here and not on RubyGems yet; all have no runtime dependencies and expose the same four calls plus an `answeringservicecare` CLI that prints JSON.
+Official JavaScript, Python, Go, and Ruby clients for the Answering Service Care public API (`https://answeringservicecare.com/api/v1`, described by `/openapi.json`). The JavaScript, Python and Ruby packages are published as `answeringservicecare` and the Go module as `github.com/Answering-Service-Care/sdk/go`; all have no runtime dependencies and expose the same four calls plus an `answeringservicecare` CLI that prints JSON.
 
 ## Layout
 
