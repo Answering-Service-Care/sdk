@@ -20,8 +20,9 @@ Base URL: `https://answeringservicecare.com/api/v1`. Full description: [openapi.
 | JavaScript / TypeScript | [`answeringservicecare`](https://www.npmjs.com/package/answeringservicecare) | `npm install answeringservicecare` | [`js/`](js/) |
 | Python | [`answeringservicecare`](https://pypi.org/project/answeringservicecare/) | `pip install answeringservicecare` | [`python/`](python/) |
 | Go | [`github.com/Answering-Service-Care/sdk/go`](https://pkg.go.dev/github.com/Answering-Service-Care/sdk/go) | `go get github.com/Answering-Service-Care/sdk/go` | [`go/`](go/) |
+| Ruby | `answeringservicecare` (not on RubyGems yet) | From source: `cd ruby && gem build answeringservicecare.gemspec && gem install answeringservicecare-*.gem` | [`ruby/`](ruby/) |
 
-All three include an `answeringservicecare` command:
+All of them include an `answeringservicecare` command:
 
 ```bash
 npx answeringservicecare pricing --service "answering service" --billing monthly

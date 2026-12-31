@@ -8,3 +8,4 @@ python/dist/
 python/build/
 .pytest_cache/
 .mypy_cache/
+*.gem
