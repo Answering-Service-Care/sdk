@@ -46,3 +46,36 @@ jobs:
       - run: pytest
       - run: mypy --strict src
       - run: python -m build
+
+  go:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        go: ["1.21", stable]
+    defaults:
+      run:
+        working-directory: go
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - run: go vet ./...
+      - run: go test ./...
+
+  ruby:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        ruby: ["2.7", "3.4"]
+    defaults:
+      run:
+        working-directory: ruby
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+      - run: ruby -w test/client_test.rb
+      - run: gem build answeringservicecare.gemspec
