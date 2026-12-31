@@ -30,7 +30,8 @@ jobs:
       - run: npm run build
 
   python:
-    runs-on: ubuntu-latest
+    # ubuntu-latest no longer has Python 3.9, which the package still supports.
+    runs-on: ubuntu-24.04
     strategy:
       matrix:
         python: ["3.9", "3.13"]
