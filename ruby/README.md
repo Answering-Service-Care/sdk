@@ -9,13 +9,8 @@ Answering Service Care (ASC) is a US answering service with live and AI receptio
 
 ## Install
 
-The gem is not on RubyGems yet, so build it from source:
-
 ```bash
-git clone https://github.com/Answering-Service-Care/sdk.git
-cd sdk/ruby
-gem build answeringservicecare.gemspec
-gem install answeringservicecare-*.gem
+gem install answeringservicecare
 ```
 
 Requires Ruby 2.7 or later. No dependencies.
